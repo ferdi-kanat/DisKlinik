@@ -1,321 +1,138 @@
-# 🦷 DisKlinik - Dental Clinic Management System
+# DisKlinik
 
-Modern dental clinic management system built with Windows Forms and LocalDB SQL Server. Features a clean 3-layer architecture for managing patients, appointments, treatments, and prescriptions.
+Windows Forms desktop application for a dental clinic. The interface is in Turkish. From the main menu (`Anasayfa`) the user opens screens for patients, appointments, treatments, and prescriptions.
 
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.7.2-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Database](https://img.shields.io/badge/database-LocalDB-orange)
 
-## 📋 Features
+`Program.cs` starts `MainMenu`. Each data screen can open the other screens, return to the main menu, or exit. Navigation creates a new form and hides the current one. Exit asks for confirmation before closing the application.
 
-- **Patient Management** - Complete CRUD operations for patient records including demographics and allergy tracking
-- **Appointment Scheduling** - Book and manage appointments with date/time slots
-- **Treatment Tracking** - Maintain treatment catalog with costs and descriptions
-- **Prescription Management** - Generate prescriptions with medication details and print functionality
-- **Search & Filter** - Quick search across all data entities
-- **Data Grid Views** - Interactive data tables with selection and edit capabilities
+## What the screens do
 
-## 🏗️ Architecture
+| Screen | Form | What it stores |
+| --- | --- | --- |
+| Hasta | `PatientForm` | Patient name, phone, address, birth date, gender (`Kadin` or `Erkek`), and allergy notes |
+| Randevu | `AppointmentForm` | Patient, treatment, date, and a fixed time slot (`09.00-10.00`, `10.30-11.30`, `12.00-13.00`, `13.30-14.30`) |
+| Tedavi | `TreatmentForm` | Treatment name, cost, and description |
+| Receteler | `PrescriptionForm` | Patient, treatment, cost, medication, and quantity. The grid can be sent to a print preview |
 
-### 3-Layer Architecture
-```
-┌─────────────────┐
-│ Presentation    │  Forms (WinForms UI)
-├─────────────────┤
-│ Business Logic  │  Managers (Validation)
-├─────────────────┤
-│ Data Access     │  Repositories (SQL)
-└─────────────────┘
-```
+Patients, appointments, and treatments can be saved, updated, and deleted. Prescriptions can be saved and deleted. Delete asks for confirmation.
 
-**Key Principles:**
-- ✅ Forms **never** call Repositories directly
-- ✅ All business logic in Manager classes
-- ✅ All SQL queries in Repository classes
-- ✅ Parameterized queries prevent SQL injection
-- ✅ Centralized navigation via NavigationHelper
+Each data screen filters its grid as the search box changes:
 
-### Technology Stack
+- Patients: name, phone, address
+- Appointments: patient name, treatment name
+- Treatments: treatment name, cost, description
+- Prescriptions: patient name, treatment name, medication
 
-| Component | Technology |
-|-----------|-----------|
-| **Framework** | .NET Framework 4.7.2 |
-| **UI Library** | Guna.UI2.WinForms 2.0.4.7 |
-| **Database** | SQL Server LocalDB |
-| **Data Access** | ADO.NET (SqlClient) |
-| **Language** | C# |
+Appointment and prescription patient lists are filled from `HastaTbl`. Appointment treatments are filled from `TedaviTbl`. On the prescription screen, choosing a patient fills the treatment field from the first `RandevuTbl` row returned for that patient. The treatment cost is then read from `TedaviTbl`. If that patient has no appointment row, the treatment and cost fields are cleared.
 
-## 🚀 Getting Started
+Validation runs before writes:
 
-### Prerequisites
+- Patients require name, phone, address, birth date, and gender. Phone length must be 10–15 characters. Allergy may be empty.
+- New appointments require a patient, a treatment, and a time, and the date cannot be before today. The past-date check applies only when creating an appointment.
+- Treatments require a name, a description, and a cost that parses as a number greater than zero.
+- Prescriptions require a patient, a treatment, and a cost greater than zero. If a quantity is entered, it must be an integer greater than zero. Medication may be empty.
 
-- **Visual Studio 2012+** (2022 Professional recommended)
-- **.NET Framework 4.7.2** Runtime
-- **SQL Server LocalDB** (included with Visual Studio)
+Failed checks and database errors are shown in a message box.
 
-### Installation
+## Technology
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/ferdi-kanat/DisKlinik.git
-   cd DisKlinik
-   ```
+| Piece | Used here |
+| --- | --- |
+| Language | C# |
+| UI | Windows Forms on .NET Framework 4.7.2 |
+| UI library | [Guna.UI2.WinForms](https://www.nuget.org/packages/Guna.UI2.WinForms) 2.0.4.7 (`packages.config`) |
+| Data access | ADO.NET (`System.Data.SqlClient` from the framework) |
+| Database | SQL Server Express LocalDB, instance `(LocalDB)\MSSQLLocalDB` |
+| Solution | Classic (non-SDK) project, `DisKlinik.sln`, Visual Studio 2022 solution file, MSBuild tools version 15.0 |
 
-2. **Setup database connection**
-   
-   Copy the example connection string file:
-   ```bash
-   copy ConnectionString.cs.example ConnectionString.cs
-   ```
-   
-   Then edit `ConnectionString.cs` and update the database path:
-   ```csharp
-   ConnectionString = @"Data Source=(LocalDB)\MSSQLLocalDB;AttachDbFilename=C:\Users\YourUsername\Documents\DentalDb.mdf;Integrated Security=True;Connect Timeout=30"
-   ```
-   
-   **Note:** You'll need to create the `DentalDb.mdf` database file or use an existing one.
+Guna.UI2.WinForms is the only NuGet package. SQL access comes from the .NET Framework `System.Data` reference.
 
-3. **Restore NuGet packages**
-   ```bash
-   nuget restore DisKlinik.sln
-   ```
-
-4. **Build solution**
-   ```bash
-   msbuild DisKlinik.sln /p:Configuration=Debug
-   ```
-
-   Or press **F5** in Visual Studio
-
-5. **Run application**
-   ```bash
-   .\bin\Debug\DisKlinik.exe
-   ```
-
-## 📁 Project Structure
+## Project layout
 
 ```
 DisKlinik/
-├── Forms/                      # Presentation Layer
-│   ├── MainMenu.cs            # Application entry point
-│   ├── PatientForm.cs         # Patient management
-│   ├── AppointmentForm.cs     # Appointment scheduling
-│   ├── TreatmentForm.cs       # Treatment catalog
-│   └── PrescriptionForm.cs    # Prescription generation
-│
-├── Business/                   # Business Logic Layer
-│   ├── PatientManager.cs      # Patient validation logic
-│   ├── AppointmentManager.cs  # Appointment business rules
-│   ├── TreatmentManager.cs    # Treatment validation
-│   └── PrescriptionManager.cs # Prescription validation
-│
-├── Repositories/              # Data Access Layer
-│   ├── PatientRepository.cs   # Patient CRUD operations
+├── Program.cs                      Application entry point
+├── MainMenu.cs                     Main menu
+├── PatientForm.cs                  Patients
+├── AppointmentForm.cs              Appointments
+├── TreatmentForm.cs                Treatments
+├── PrescriptionForm.cs             Prescriptions
+├── Business/                       Validation and save/update/delete
+│   ├── PatientManager.cs
+│   ├── AppointmentManager.cs
+│   ├── TreatmentManager.cs
+│   └── PrescriptionManager.cs
+├── Repositories/                   SQL for each table
+│   ├── PatientRepository.cs
 │   ├── AppointmentRepository.cs
 │   ├── TreatmentRepository.cs
 │   └── PrescriptionRepository.cs
-│
-├── Core/                      # Infrastructure
-│   ├── DataAccess.cs         # SQL executor
-│   ├── ConnectionString.cs   # Database factory
-│   ├── DataGridViewHelper.cs # Grid utilities
-│   └── NavigationHelper.cs   # Form navigation
-│
-└── Program.cs                # Application entry point
+├── DataAccess.cs                   Opens the connection and runs commands
+├── ConnectionString.cs.example     Template for the local connection string
+├── DataGridViewHelper.cs           Grid id lookup and SqlParameter helper
+├── NavigationHelper.cs             Form navigation and exit confirmation
+├── DisKlinik.sln
+├── DisKlinik.csproj
+└── packages.config
 ```
 
-## 🗃️ Database Schema
+Save, update, and delete go through the manager classes in `Business/`. Those classes validate input and call the repositories. Loading a grid, searching, and filling combo boxes call the repository classes directly from the form.
 
-### Tables
+SQL text lives in the repository classes and uses parameters built with `DataGridViewHelper.CreateParameter`.
 
-| Table | Description | Columns |
-|-------|-------------|---------|
-| **HastaTbl** | Patient records | HId, PatientName, Phone, Address, BirthDate, Gender, Allergy |
-| **TedaviTbl** | Treatment catalog | TId, TreatmentName, Cost, Description |
-| **RandevuTbl** | Appointments | RId, PatientName, TreatmentName, AppointmentDate, AppointmentTime |
-| **ReceteTbl** | Prescriptions | RecId, PatientName, TreatmentName, TreatmentCost, Medication, MedicationQuantity |
+## Database
 
-**Note:** Relationships are text-based (e.g., PatientName matches), not foreign keys.
+The app attaches a LocalDB file named in `ConnectionString.cs`. Queries expect these tables and columns. Patient and treatment names are stored as text on appointments and prescriptions; the queries do not declare foreign keys.
 
-## 💻 Usage Examples
+| Table | Columns read and written by the app |
+| --- | --- |
+| `HastaTbl` | `HId`, `PatientName`, `Phone`, `Address`, `BirthDate`, `Gender`, `Allergy` |
+| `TedaviTbl` | `TId`, `TreatmentName`, `Cost`, `Description` |
+| `RandevuTbl` | `RId`, `PatientName`, `TreatmentName`, `AppointmentDate`, `AppointmentTime` |
+| `ReceteTbl` | `RecId`, `PatientName`, `TreatmentName`, `TreatmentCost`, `Medication`, `MedicationQuantity` |
 
-### Adding a Patient (Business Layer Pattern)
+Column types are not defined in this repository. Create a LocalDB `.mdf` that contains these tables before running the app. This repository does not include the database file or a `CREATE TABLE` script.
 
-```csharp
-// In PatientForm.cs
-private readonly PatientManager _patientManager = new PatientManager();
+`ConnectionString.cs` is gitignored. The project file compiles that filename, so the build needs the file present.
 
-private void SaveButton_Click(object sender, EventArgs e)
-{
-    try
-    {
-        _patientManager.SavePatient(
-            PatientNameTextBox.Text,
-            PhoneTextBox.Text,
-            AddressTextBox.Text,
-            BirthDatePicker.Value,
-            GenderComboBox.Text,
-            AllergyTextBox.Text
-        );
+## Build and run
 
-        MessageBox.Show("Hasta başarıyla eklendi", "Başarılı",
-            MessageBoxButtons.OK, MessageBoxIcon.Information);
-        LoadPatients();
-    }
-    catch (ArgumentException ex)
-    {
-        MessageBox.Show(ex.Message, "Doğrulama Hatası",
-            MessageBoxButtons.OK, MessageBoxIcon.Warning);
-    }
-}
-```
+This is a Windows desktop app.
 
-### Creating a Repository Method
+1. Install Visual Studio 2017 or later with the .NET desktop development workload and the .NET Framework 4.7.2 targeting pack. The checked-in solution file is from Visual Studio 2022. SQL Server Express LocalDB (`MSSQLLocalDB`) is included with that workload.
+2. Clone the repository and open `DisKlinik.sln`.
+3. Create the local connection file and point it at your database file:
 
-```csharp
-// In PatientRepository.cs
-public static class PatientRepository
-{
-    #region SQL Queries
-    private const string SelectAll =
-        "SELECT HId, PatientName, Phone, Address, BirthDate, Gender, Allergy FROM HastaTbl";
-    #endregion
+   ```bat
+   copy ConnectionString.cs.example ConnectionString.cs
+   ```
 
-    #region Public Methods
-    public static DataTable GetAll()
-    {
-        var dataSet = DataAccess.ExecuteQuery(SelectAll);
-        return dataSet.Tables.Count > 0 ? dataSet.Tables[0] : new DataTable();
-    }
-    #endregion
-}
-```
+   `ConnectionString.cs.example` uses this shape. Replace the path with the `.mdf` you created:
 
-### Navigation Pattern
+   ```csharp
+   ConnectionString = @"Data Source=(LocalDB)\MSSQLLocalDB;AttachDbFilename=C:\PATH\TO\YOUR\DentalDb.mdf;Integrated Security=True;Connect Timeout=30"
+   ```
 
-```csharp
-// ✅ CORRECT - Use NavigationHelper
-NavigationHelper.NavigateToPatients(this);
-NavigationHelper.NavigateToAppointments(this);
-NavigationHelper.ExitApplication(); // Shows confirmation dialog
+4. Restore the Guna.UI2.WinForms package. Visual Studio does this from `packages.config`, or from a Developer Command Prompt:
 
-// ❌ WRONG - Don't create forms manually
-new PatientForm().Show();
-this.Hide();
-```
+   ```bat
+   nuget restore DisKlinik.sln
+   ```
 
-## 🔧 Development Guidelines
+5. Build and run with F5, or:
 
-### Golden Rules
+   ```bat
+   msbuild DisKlinik.sln /p:Configuration=Debug
+   bin\Debug\DisKlinik.exe
+   ```
 
-1. **NEVER write SQL in forms** → Use Repository methods
-2. **NEVER call Repository from forms** → Use Manager classes
-3. **NEVER create forms manually** → Use NavigationHelper
-4. **ALWAYS use parameterized queries** → Via `DataGridViewHelper.CreateParameter()`
-5. **ALWAYS organize code with regions** → Match existing pattern
+   Release output is `bin\Release\DisKlinik.exe`.
 
-### Code Organization (Regions)
+## License
 
-All forms follow this structure:
-```csharp
-#region Fields & Constants
-#region Constructor
-#region Form Events
-#region CRUD Operations
-#region Grid Events
-#region Search & Filter
-#region Helper Methods
-#region Navigation Events
-```
+MIT License. See [LICENSE](LICENSE).
 
-### Naming Conventions
-
-| Type | Convention | Example |
-|------|-----------|---------|
-| **Controls** | PascalCase + Type | `PatientNameTextBox`, `SaveButton` |
-| **Methods** | PascalCase | `LoadPatients()`, `ClearInputFields()` |
-| **Fields** | _camelCase | `_selectedPatientId`, `_patientManager` |
-| **Constants** | PascalCase | `SelectAll`, `InsertSql` |
-| **UI Labels** | Turkish | "Hasta Adı", "Randevu Tarihi" |
-
-## 🧪 Testing
-
-Currently, testing is manual. To test after changes:
-
-1. Build project without warnings
-2. Run application
-3. Test affected CRUD operations
-4. Verify grid selection and data binding
-5. Check navigation between forms
-
-## 📝 Adding New Features
-
-### Adding a New Form
-
-1. Create WinForms files: `{Name}Form.cs`, `{Name}Form.Designer.cs`, `{Name}Form.resx`
-2. Add navigation method in [`NavigationHelper.cs`](NavigationHelper.cs)
-3. Create Manager in `Business/{Name}Manager.cs`
-4. Create Repository in `Repositories/{Name}Repository.cs`
-5. Update [`DisKlinik.csproj`](DisKlinik.csproj) with new files
-
-### Adding a Repository Method
-
-```csharp
-public static DataTable Search(string searchText)
-{
-    string sql = "SELECT * FROM TableName WHERE Column LIKE @Search";
-    var dataSet = DataAccess.ExecuteQuery(sql,
-        new SqlParameter("@Search", "%" + searchText + "%"));
-    return dataSet.Tables.Count > 0 ? dataSet.Tables[0] : new DataTable();
-}
-```
-
-## 🐛 Known Limitations
-
-- ⚠️ User-specific database path (requires manual configuration)
-- ⚠️ Text-based relationships instead of foreign keys
-- ⚠️ Basic validation (phone length only)
-- ⚠️ No logging infrastructure
-- ⚠️ No unit tests
-- ⚠️ Static classes (no dependency injection)
-- ⚠️ Database schema must be created manually (no migrations)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/AmazingFeature`)
-3. Follow coding guidelines in [.github/copilot-instructions.md](.github/copilot-instructions.md)
-4. Commit changes (`git commit -m 'Add AmazingFeature'`)
-5. Push to branch (`git push origin feature/AmazingFeature`)
-6. Open Pull Request
-
-### Before Committing
-
-- [ ] All SQL queries are in Repository classes
-- [ ] All validation is in Manager classes
-- [ ] Forms only call Manager methods
-- [ ] All navigation uses NavigationHelper
-- [ ] All regions are properly organized
-- [ ] Build succeeds without warnings
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👥 Authors
-
-- **Ferdi Kanat** - *Initial work*
-
-## 🙏 Acknowledgments
-
-- [Guna.UI2.WinForms](https://gunaui.com/) - Modern UI components
-- Microsoft LocalDB - Database engine
-- Visual Studio - Development environment
-
-## 📧 Contact
-
-Project Link: [https://github.com/ferdi-kanat/DisKlinik](https://github.com/ferdi-kanat/DisKlinik)
-
----
-
-**Built with ❤️ for dental clinics in Turkey**
+Ferdi Kanat — initial work. Repository: [https://github.com/ferdi-kanat/DisKlinik](https://github.com/ferdi-kanat/DisKlinik)
